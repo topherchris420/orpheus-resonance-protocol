@@ -3,7 +3,7 @@ import { toast } from 'sonner';
 import { analystView, feedLines, openDecisions, temporalCoordinates } from '@/command-room/model';
 import { communicationEfficiency, effectiveCohesion, nextStep, squadStress } from '@/engine/mission/selectors';
 import type { MissionCommand } from '@/engine/mission/types';
-import { useOperatorBaseline } from '@/hooks/useOperatorBaseline';
+import type { UseOperatorBaselineResult } from '@/hooks/useOperatorBaseline';
 import { fingerprint, sealOf } from '@/integrity/seal';
 import { useMission, type MissionStore } from '@/state/missionStore';
 import { BaselineCalibrationPanel } from '../BaselineCalibrationPanel';
@@ -150,11 +150,15 @@ export const TimelinePanel = memo(({ store, onInspectChain }: { store: MissionSt
   return <OperatorEventTimeline events={events} tickSeconds={store.manifest.tickSeconds} chain={chain} onInspectChain={onInspectChain} />;
 });
 
-export const MetricsPanel = memo(({ store, note }: { store: MissionStore; note: Note }) => {
+export const MetricsPanel = memo(({ store, note, calibration }: { store: MissionStore; note: Note; calibration: UseOperatorBaselineResult }) => {
   const metrics = useMission(store, (state) => state.metrics);
   const stress = useMission(store, (state) => state.world.vitals.stress);
   const cohesion = useMission(store, effectiveCohesion);
-  const calibration = useOperatorBaseline({ stress, cohesion });
+  useEffect(() => {
+    if (calibration.isCalibrating && calibration.automaticCapture) {
+      note('Automatic recalibration started', 'Session conditions changed; capturing a new simulation baseline.');
+    }
+  }, [calibration.isCalibrating, calibration.automaticCapture, note]);
   return (
     <OperatorMetricsDashboard
       history={metrics}
@@ -177,6 +181,9 @@ export const MetricsPanel = memo(({ store, note }: { store: MissionStore; note: 
             note('Baseline cleared', 'Dashboard reverted to generated simulation values.');
           }}
           onAdjust={calibration.adjustBaseline}
+          autoEnabled={calibration.autoEnabled}
+          onAutoEnabled={calibration.setAutoEnabled}
+          automaticCapture={calibration.automaticCapture}
         />
       }
     />

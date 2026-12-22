@@ -12,6 +12,7 @@ import { TouchInterface } from '@/components/instruments/TouchInterface';
 import { communicationEfficiency, effectiveCohesion, hostileTrackCount, maxPhase, squadStress } from '@/engine/mission/selectors';
 import type { BreathPulseControlsState } from '@/hooks/useBreathPulseModulation';
 import { useOperatorBaseline } from '@/hooks/useOperatorBaseline';
+import { sessionConditionKey } from '@/lib/autoRecalibration';
 import { deriveMissionUx } from '@/components/instruments/missionUx';
 import { useMission, type MissionStore } from '@/state/missionStore';
 
@@ -29,7 +30,7 @@ export const ControlRoom = ({ store, breathControls, audio, displayMarker, setDi
   const [dismissed, setDismissed] = useState<string[]>([]);
   const cohesion = effectiveCohesion(state);
   const stress = state.world.vitals.stress;
-  const baselineControls = useOperatorBaseline({ stress, cohesion });
+  const baselineControls = useOperatorBaseline({ stress, cohesion }, sessionConditionKey(state.phase, state.redTeam.active, state.redTeam.intensity));
 
   const mission = useMemo(
     () =>
@@ -112,6 +113,9 @@ export const ControlRoom = ({ store, breathControls, audio, displayMarker, setDi
             onCancel={baselineControls.cancelCalibration}
             onClear={baselineControls.clearBaseline}
             onAdjust={baselineControls.adjustBaseline}
+            autoEnabled={baselineControls.autoEnabled}
+            onAutoEnabled={baselineControls.setAutoEnabled}
+            automaticCapture={baselineControls.automaticCapture}
           />
         }
       />

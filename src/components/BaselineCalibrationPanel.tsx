@@ -11,6 +11,9 @@ interface BaselineCalibrationPanelProps {
   onCancel: () => void;
   onClear: () => void;
   onAdjust: (patch: Partial<OperatorBaseline>) => void;
+  autoEnabled?: boolean;
+  onAutoEnabled?: (enabled: boolean) => void;
+  automaticCapture?: boolean;
 }
 
 const pct = (value: number) => `${Math.round(value * 100)}%`;
@@ -25,6 +28,9 @@ export const BaselineCalibrationPanel: React.FC<BaselineCalibrationPanelProps> =
   onCancel,
   onClear,
   onAdjust,
+  autoEnabled = false,
+  onAutoEnabled,
+  automaticCapture = false,
 }) => {
   const [expanded, setExpanded] = useState(false);
 
@@ -41,7 +47,7 @@ export const BaselineCalibrationPanel: React.FC<BaselineCalibrationPanelProps> =
         </button>
         <span className="opacity-60">
           {isCalibrating
-            ? `Sampling ${pct(progress)}`
+            ? `${automaticCapture ? 'Auto sampling' : 'Sampling'} ${pct(progress)}`
             : baseline
               ? `Set · stress ${pct(baseline.stress)} · cohesion ${pct(baseline.cohesion)}`
               : 'Not calibrated'}
@@ -60,6 +66,22 @@ export const BaselineCalibrationPanel: React.FC<BaselineCalibrationPanelProps> =
             Sample generated stress and cohesion for {Math.round(CALIBRATION_DURATION_MS / 1000)}s. Their averages
             become the 50% midpoint of the chart. This is a simulation baseline, not a personal or physiological calibration.
           </p>
+
+          {onAutoEnabled && (
+            <div className="space-y-1">
+              <label className="flex min-h-10 items-center gap-2">
+                <input type="checkbox" checked={autoEnabled} onChange={(event) => onAutoEnabled(event.target.checked)} className="accent-current" />
+                Automatically recalibrate on session changes
+              </label>
+              <p className="opacity-60">
+                After a mission phase, Red Team mode, or low/medium/high pressure-band change stays stable for 10s, capture a new 20s window.
+                Keep the previous baseline until capture completes; wait at least 60s between captures. This option applies to this session only.
+              </p>
+              <p role="status" className="opacity-70">
+                {autoEnabled ? !baseline ? 'Auto ready: set an initial baseline first.' : automaticCapture ? 'Session conditions changed. Updating baseline automatically.' : 'Auto ready: watching mission phase and Red Team conditions.' : 'Automatic recalibration off.'}
+              </p>
+            </div>
+          )}
 
           <div className="flex flex-wrap gap-2">
             {!isCalibrating ? (
@@ -99,6 +121,7 @@ export const BaselineCalibrationPanel: React.FC<BaselineCalibrationPanelProps> =
                 <span className="opacity-70">Stress baseline · {pct(baseline.stress)}</span>
                 <input
                   type="range"
+                  disabled={isCalibrating}
                   min={0}
                   max={1}
                   step={0.01}
@@ -111,6 +134,7 @@ export const BaselineCalibrationPanel: React.FC<BaselineCalibrationPanelProps> =
                 <span className="opacity-70">Cohesion baseline · {pct(baseline.cohesion)}</span>
                 <input
                   type="range"
+                  disabled={isCalibrating}
                   min={0}
                   max={1}
                   step={0.01}
@@ -123,6 +147,7 @@ export const BaselineCalibrationPanel: React.FC<BaselineCalibrationPanelProps> =
                 <span className="opacity-70">Sensitivity window · ±{pct(baseline.stressSpread)}</span>
                 <input
                   type="range"
+                  disabled={isCalibrating}
                   min={0.05}
                   max={0.5}
                   step={0.01}

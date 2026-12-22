@@ -23,6 +23,8 @@ import { useAudioAnalysis } from '../hooks/useAudioAnalysis';
 import { useBreathPulseModulation, useBreathTargetRef } from '../hooks/useBreathPulseModulation';
 import { useEgress } from '@/hooks/useEgress';
 import { usePersistentState } from '../hooks/usePersistentState';
+import { useOperatorBaseline } from '../hooks/useOperatorBaseline';
+import { sessionConditionKey } from '@/lib/autoRecalibration';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { browserEgressMonitor } from '@/integrity/egress';
 import { fingerprint, sealOf } from '@/integrity/seal';
@@ -77,6 +79,9 @@ export const PegasusSimulation: React.FC<PegasusSimulationProps> = ({ store, epo
   const openCount = useMission(store, (state) => openDecisions(state, manifest).length);
   const cohesion = useMission(store, effectiveCohesion);
   const pulseRate = useMission(store, (state) => state.world.squad[0]?.heartRate ?? 72);
+  const stress = useMission(store, (state) => state.world.vitals.stress);
+  // Keep calibration alive even when the mobile Events tab is closed.
+  const calibration = useOperatorBaseline({ stress, cohesion }, sessionConditionKey(phase, redTeamActive, redTeamIntensity));
 
   const [playing, setPlaying] = useState(true);
   const playingRef = useRef(playing);
@@ -288,7 +293,7 @@ export const PegasusSimulation: React.FC<PegasusSimulationProps> = ({ store, epo
   const renderVitalsPanel = () => <VitalsPanel store={store} marker={displayMarker} onMarker={setDisplayMarker} volume={volume} onVolume={setVolume} />;
   const renderBreathPulsePanel = () => <BreathPulseControls controls={breathPulseControls} liveAvailable={microphoneConnected} ringRef={breathRingRef} />;
   const renderTimeline = () => <TimelinePanel store={store} onInspectChain={inspectChain} />;
-  const renderMetricsPanel = () => <MetricsPanel store={store} note={note} />;
+  const renderMetricsPanel = () => <MetricsPanel store={store} note={note} calibration={calibration} />;
   const renderTouch = () => <TouchInterface frequency={displayMarker} phase={phase} onTouch={handleOperatorTouch} onFrequencyChange={setDisplayMarker} />;
   const renderStrip = () => <MissionCommandStrip mission={mission} pulseRate={pulseRate} coherenceLevel={cohesion} activeFrequency={activeFrequency} />;
   const renderAlerts = () => <MissionAlertQueue alerts={mission.alerts} dismissedAlertIds={dismissedAlertIds} onDismiss={(id) => setDismissedAlertIds((previous) => [...new Set([...previous, id])])} />;

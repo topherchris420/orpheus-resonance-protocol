@@ -136,7 +136,7 @@ export class LocalMicrophoneEnergySensor {
     }
   }
 
-  private loop(analyser: AnalyserNode, bins: Uint8Array, generation: number) {
+  private loop(analyser: AnalyserNode, bins: Uint8Array<ArrayBuffer>, generation: number) {
     const tick = () => {
       if (generation !== this.generation || !this.context) return;
       const now = this.deps.now();
