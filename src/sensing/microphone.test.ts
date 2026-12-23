@@ -10,21 +10,22 @@ import {
   type EnergySample,
 } from './microphone';
 
-const fakeAudio = (level = 120) => {
+const fakeAudio = (level = 120, frequencyBinCount = 1024) => {
   const track = { stop: vi.fn() };
   const stream = { getTracks: () => [track] } as unknown as MediaStream;
   const param = () => ({ value: 0, setValueAtTime: vi.fn(), setTargetAtTime: vi.fn() });
   const gains: Array<{ gain: ReturnType<typeof param> }> = [];
   const oscillators: Array<{ stop: ReturnType<typeof vi.fn> }> = [];
+  const getByteFrequencyData = vi.fn((bins: Uint8Array) => { bins.fill(level); });
   const context = {
     currentTime: 0,
     sampleRate: 48000,
     destination: {},
     close: vi.fn(async () => undefined),
     createAnalyser: () => ({
-      fftSize: 2048,
-      frequencyBinCount: 1024,
-      getByteFrequencyData: (bins: Uint8Array) => bins.fill(level),
+      fftSize: frequencyBinCount * 2,
+      frequencyBinCount,
+      getByteFrequencyData,
       connect: vi.fn(),
     }),
     createMediaStreamSource: () => ({ connect: vi.fn() }),
@@ -58,7 +59,7 @@ const fakeAudio = (level = 120) => {
       frames.shift()?.();
     }
   };
-  return { deps, track, context, gains, oscillators, runFrames };
+  return { deps, track, context, gains, oscillators, runFrames, getByteFrequencyData };
 };
 
 describe('microphone sensor', () => {
@@ -87,6 +88,19 @@ describe('microphone sensor', () => {
       expect(sample.energy).toBeLessThanOrEqual(1);
       expect(sample.quality).toBe('good');
     }
+  });
+
+  it('reuses one byte buffer sized to the analyser across samples', async () => {
+    const { deps, getByteFrequencyData, runFrames } = fakeAudio(120, 256);
+    const sensor = new LocalMicrophoneEnergySensor(deps);
+    await sensor.start(grantMicrophoneConsent(1));
+    runFrames(2);
+    sensor.stop();
+    expect(getByteFrequencyData).toHaveBeenCalledTimes(2);
+    const bins = getByteFrequencyData.mock.calls[0][0];
+    expect(bins).toBeInstanceOf(Uint8Array);
+    expect(bins).toHaveLength(256);
+    expect(getByteFrequencyData.mock.calls[1][0]).toBe(bins);
   });
 
   it('stops immediately: tracks stopped, tones silenced, context closed, no further samples', async () => {
@@ -157,8 +171,8 @@ describe('microphone sensor', () => {
     await sensor.start(grantMicrophoneConsent(1));
     expect(gains[0].gain.setValueAtTime).toHaveBeenCalledWith(0, 0);
     sensor.setTones({ volume: 5, gainMultiplier: 3 });
-    const lastTarget = gains[0].gain.setTargetAtTime.mock.calls.at(-1)![0];
-    expect(lastTarget).toBe(MAX_TONE_GAIN);
+    const targets = gains[0].gain.setTargetAtTime.mock.calls;
+    expect(targets[targets.length - 1][0]).toBe(MAX_TONE_GAIN);
     expect(limitToneGain(Number.NaN)).toBe(0);
     expect(limitToneGain(0.15, 1.6)).toBe(MAX_TONE_GAIN);
   });

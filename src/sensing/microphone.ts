@@ -136,7 +136,7 @@ export class LocalMicrophoneEnergySensor {
     }
   }
 
-  private loop(analyser: AnalyserNode, bins: Uint8Array<ArrayBuffer>, generation: number) {
+  private loop(analyser: AnalyserNode, bins: Parameters<AnalyserNode['getByteFrequencyData']>[0], generation: number) {
     const tick = () => {
       if (generation !== this.generation || !this.context) return;
       const now = this.deps.now();
