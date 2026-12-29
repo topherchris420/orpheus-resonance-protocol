@@ -1,17 +1,22 @@
+<div align="center">
+
 # Orpheus Resonance Protocol
 
 **Make a decision in a fictional command room, then inspect the evidence you had when you made it.**
 
-[![CI](https://github.com/topherchris420/orpheus-resonance-protocol/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/topherchris420/orpheus-resonance-protocol/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-3fbfa8.svg)](LICENSE)
-
 Orpheus is an open-source, browser-based simulation and research workbench from **Vers3Dynamics**. Clear the access terminal, enter a fictional command room, weigh graded intelligence, commit a decision, and verify its consequences. Then open the research tools to examine a deeper question:
 
-> When should an assistant advise, when should it explain, and when should it say the evidence is insufficient?
+**When should an assistant advise, when should it explain, and when should it say the evidence is insufficient?**
 
 The command room makes decisions tangible. The research workbench makes their assumptions, evidence, and computation open to inspection.
 
-**[Open Orpheus](https://parsonscorporation.vercel.app/)** · [Choose an experience](#choose-an-experience) · [Run locally](#run-locally) · [Research dossier](docs/RESEARCH_DOSSIER.md)
+**[Open Orpheus](https://parsonscorporation.vercel.app/)** · [Open the guided explorer](https://parsonscorporation.vercel.app/explore/orientation) · [Choose an experience](#choose-an-experience) · [Run locally](#run-locally) · [Research dossier](docs/RESEARCH_DOSSIER.md)
+
+<br />
+
+[CI workflow](.github/workflows/ci.yml) · [MIT license](LICENSE)
+
+</div>
 
 **Current scope:** an interactive prototype with a reproducible research core. Scenarios and physiological-looking telemetry are simulated. The built-in research assistant is deterministic; no language model or API key is required. Reported experiments use scripted agents, and no human-subject results have been established.
 
